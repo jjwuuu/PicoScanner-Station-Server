@@ -3,6 +3,7 @@ from machine import Pin
 import neopixel
 import network
 import time
+import ujson
 from ubinascii import hexlify
 
 try:
@@ -15,14 +16,17 @@ from offline_queue import OfflineQueue
 
 
 # Edit these for your hotspot and Pi server.
-WIFI_SSID = "YOUR_HOTSPOT_NAME"
-WIFI_PASSWORD = "YOUR_HOTSPOT_PASSWORD"
-SERVER_URL = "http://192.168.1.41:5000/swipe"
-STATION_API_KEY = "change-this-shared-station-key"
+WIFI_SSID = "replace-with-hotspot-ssid"
+WIFI_PASSWORD = "replace-with-hotspot-password"
+SERVER_URL = "http://192.168.1.60:5000/swipe"
+STATION_API_KEY = "replace-with-station-api-key"
 
-# This Pico is installed at the soldering station.
+print("Station key loaded:", STATION_API_KEY)
+print("Server URL:", SERVER_URL)
+
+# Soldering station reader.
 STATION_ID = "soldering"
-STATION_NAME = "Soldering Station"
+STATION_NAME = "Soldering"
 STATION_KIND = "station"
 
 # Hardware pins. These match the newer wiring in test.py.
@@ -46,6 +50,8 @@ reader = MFRC522(
 )
 queue = OfflineQueue()
 event_counter = 0
+QUEUE_RETRY_MS = 10000
+next_queue_retry = 0
 
 limit_switch = Pin(LIMIT_SWITCH_PIN, Pin.IN, Pin.PULL_UP)
 pixel = neopixel.NeoPixel(Pin(NEOPIXEL_PIN), 1)
@@ -176,11 +182,12 @@ def connect_wifi():
     return wlan
 
 
-def read_card_and_send(reads=6, required_hits=2):
+def read_card_and_send(reads=40, required_hits=1):
     counts = {}
 
     for _ in range(reads):
         update_led()
+        reader.init()
         status, _tag_type = reader.request(reader.REQIDL)
 
         if status == reader.OK:
@@ -196,6 +203,7 @@ def read_card_and_send(reads=6, required_hits=2):
 
         time.sleep(0.08)
 
+    print("No card read")
     return None
 
 
@@ -206,15 +214,30 @@ def event_for(card_id):
 
 
 def post_event(data):
-    response = urequests.post(SERVER_URL, json=data, headers={"X-Station-Key": STATION_API_KEY})
-    result = response.json()
+    body = ujson.dumps(data)
+    response = urequests.post(
+        SERVER_URL,
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "X-Station-Key": STATION_API_KEY,
+        },
+    )
+    text = response.text
     response.close()
-    return result
+    return ujson.loads(text)
 
 
 def resend_queued():
+    global next_queue_retry
     if urequests is None or not wifi_connected():
         return
+
+    now = time.ticks_ms()
+    if time.ticks_diff(now, next_queue_retry) < 0:
+        return
+    next_queue_retry = time.ticks_add(now, QUEUE_RETRY_MS)
+
     event = queue.peek()
     if not event:
         return
@@ -223,7 +246,7 @@ def resend_queued():
         queue.remove_first()
         print("Queued swipe delivered; remaining:", len(queue))
     except Exception as error:
-        print("Queued swipe still offline:", error)
+        print("Queued swipe server retry failed:", repr(error))
 
 
 def send_swipe(card_id):
@@ -268,7 +291,7 @@ reader.init()
 wlan = connect_wifi()
 set_led("green" if wlan.isconnected() else "purple")
 
-print("Soldering station scanner ready")
+print(STATION_NAME, "scanner ready")
 
 while True:
     update_led()
