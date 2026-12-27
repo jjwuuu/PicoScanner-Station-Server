@@ -15,11 +15,8 @@ from mfrc522 import MFRC522
 from offline_queue import OfflineQueue
 
 
-# Edit these for your hotspot and Pi server.
-WIFI_SSID = "replace-with-hotspot-ssid"
-WIFI_PASSWORD = "replace-with-hotspot-password"
-SERVER_URL = "http://192.168.1.60:5000/swipe"
-STATION_API_KEY = "replace-with-station-api-key"
+# Copy secrets_example.py to secrets.py on the Pico and fill it in.
+from secrets import WIFI_SSID, WIFI_PASSWORD, SERVER_URL, STATION_API_KEY
 
 # Back entrance reader.
 DOOR_ID = "back-door"
