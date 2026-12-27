@@ -73,7 +73,7 @@ Every reader must use the same `STATION_API_KEY` configured on the server. Each 
 
 ## Opening hours
 
-Regular User cards can enter from 12:00 PM up to 5:00 PM. Admin, Staff, and Volunteer accounts can enter outside that window. Exits are always allowed. Change the hours with `STATION_OPENING_HOUR` and `STATION_CLOSING_HOUR`; both use 24-hour whole-hour values. These set the defaults; hours saved in the Admin tab take priority.
+Regular User cards can enter from 12:00 PM up to 5:00 PM. Admin, Staff, and Volunteer accounts can enter outside that window. Exits are always allowed. Change the hours with `STATION_OPENING_HOUR` and `STATION_CLOSING_HOUR`; both use 24-hour whole-hour values. These set the defaults; hours saved in the Settings tab take priority.
 
 ## Automatic checkout
 
@@ -87,7 +87,7 @@ People who forget to swipe out are checked out automatically and flagged "Forgot
 
 ## Analytics and exports
 
-The Admin tab shows live station rankings, total usage time, completed sessions, unique station users, busiest times, and authorized after-hours activity. Choose a 7, 30, or 90-day range, or all time. The view refreshes automatically while open.
+The Reports tab shows live station rankings, total usage time, completed sessions, unique station users, busiest times, and authorized after-hours activity. Choose a 7, 30, or 90-day range, or all time. The view refreshes automatically while open.
 
 The server stores its SQLite database beside `app.py`. Admins can download a master Excel workbook with separate People, Certifications, Cards, Pending Canvas, Swipe Log, Audit Log, Station Analytics, and After Hours sheets. Individual CSV exports remain available for focused reporting:
 
