@@ -6,7 +6,7 @@
   <title>Makerspace Operations</title>
   <style>
     :root {
-      color-scheme: dark;
+      color-scheme: light;
       --bg: #101214;
       --panel: #181b1f;
       --ink: #e7e9ec;
@@ -1501,7 +1501,7 @@
         padding: 8px 12px;
         border-top: 1px solid var(--line);
         border-bottom: 1px solid var(--line);
-        background: rgba(16, 18, 20, 0.96);
+        background: var(--bg);
         backdrop-filter: blur(12px);
       }
 
@@ -1745,7 +1745,7 @@
         padding: 12px 12px calc(12px + var(--safe-bottom));
         margin-left: -1px;
         margin-right: -1px;
-        background: rgba(16, 18, 20, 0.96);
+        background: var(--bg);
         backdrop-filter: blur(12px);
       }
 
@@ -1792,7 +1792,7 @@
         bottom: 0;
         flex-direction: column-reverse;
         padding: 12px 16px calc(12px + var(--safe-bottom));
-        background: rgba(16, 18, 20, 0.96);
+        background: var(--bg);
       }
 
       .modal-actions button {
@@ -1815,155 +1815,246 @@
         white-space: normal;
       }
     }
-    /* Refresh: flat near-black surfaces, hairline borders, one accent color.
-       Color beyond the accent is reserved for things that need attention. */
+    /* The workshop theme.
+       The station board is a cutting mat, the one surface every makerspace
+       shares. It carries the color; everything around it stays plain. */
+    @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("/static/fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("/static/fonts/barlow-latin-500-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Barlow"; font-weight: 600 800; font-display: swap; src: url("/static/fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("/static/fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
+
     :root {
-      --bg: #0b0c0e;
-      --panel: #121417;
-      --surface: #121417;
-      --surface-strong: #1b1e23;
-      --field-bg: #0e1013;
-      --field-border: #343941;
-      --line: #23272d;
-      --row-alt: #121417;
-      --row-hover: #181b20;
-      --focus: #6ea2ff;
-      --accent: #2d68e8;
-      --accent-strong: #3f78f2;
+      --mat: #14503f;
+      --mat-line: #2b6957;
+      --mat-ink: #d5e8df;
+      --tag: #ffd34d;
+      --bg: #eef1ef;
+      --panel: #ffffff;
+      --ink: #1d2623;
+      --muted: #55635d;
+      --heading-ink: #15201c;
+      --panel-title: #15201c;
+      --line: #d6ddd9;
+      --green: #1a6b50;
+      --blue: #1d5fa8;
+      --red: #b3261e;
+      --cyan: #1b6470;
+      --amber: #855600;
+      --focus: #14503f;
+      --soft-blue: #e2edf8;
+      --soft-cyan: #e0eff1;
+      --soft-green: #dfefe7;
+      --soft-amber: #fdf0cf;
+      --soft-gray: #e8ecea;
+      --soft-red: #fbe6e4;
+      --surface: #ffffff;
+      --surface-strong: #e3e9e6;
+      --field-bg: #ffffff;
+      --field-border: #8b9a93;
+      --row-alt: #ffffff;
+      --row-hover: #f3f6f4;
+      --form-actions-bg: #ffffff;
+      --warning-panel-bg: #ffffff;
+      --warning-panel-border: #d6ddd9;
+      --staff-bg: #f9e8dc;
+      --staff-ink: #8a3f12;
+      --volunteer-ink: #1a6b50;
       --shadow-sm: none;
       --shadow-md: none;
+      --radius: 6px;
+      --radius-sm: 4px;
+      --display: "Barlow Semi Condensed", "Barlow", "Segoe UI", system-ui, sans-serif;
     }
 
-    main { width: min(1280px, calc(100vw - 48px)); margin-top: 0; }
-
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      min-height: 68px;
-      margin-bottom: 28px;
-      padding: 10px 0;
-      border: 0;
-      border-bottom: 1px solid var(--line);
-      border-radius: 0;
-      background: var(--bg);
-    }
-
-    h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
-    h2 { font-weight: 650; }
-    label, th, .metric span, .analytics-metric span {
-      font-size: 12px;
-      font-weight: 600;
+    body { font-family: "Barlow", "Segoe UI", system-ui, sans-serif; font-size: 16px; }
+    main { width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 28px 48px; }
+    h1, h2, h3, .now-line { font-family: var(--display); font-weight: 600; }
+    h1 { font-size: 24px; }
+    h2, .panel-heading h2 { font-size: 20px; line-height: 1.25; background: none; }
+    h3 { font-size: 18px; font-weight: 600; }
+    label, th, .analytics-metric span {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
       letter-spacing: 0;
       text-transform: none;
     }
+    th, td { padding: 10px 16px; font-size: 15px; }
+    th { background: none; }
+    button { font-weight: 600; }
+    input, select, textarea, button { font-size: 15px; }
+    input::placeholder, textarea::placeholder { color: #6b7a73; }
+    .subtle { font-size: 15px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-    .tabs {
-      flex: 1 1 auto;
-      min-width: 0;
-      margin: 0;
-      padding: 0;
-      border: 0;
-      background: none;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .tab-button { min-height: 40px; padding: 8px 12px; font-weight: 600; }
-    .tab-button.active {
-      border-color: transparent;
-      background: var(--surface-strong);
-      color: var(--heading-ink);
-      box-shadow: none;
-    }
-
-    .header-tools { flex: 0 0 auto; flex-wrap: nowrap; align-items: center; }
-    .access-panel.signed-in { flex-wrap: nowrap; }
-    .access-panel.signed-in .access-status { display: block; min-width: 0; min-height: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #connection { white-space: nowrap; }
-    .access-status.access-unlocked { color: var(--muted); font-weight: 600; }
-    .access-panel:not(.signed-in) { padding: 0; border: 0; background: none; }
-    .access-panel:not(.signed-in) .access-status { min-width: 0; }
-
-    .panel, .metric, .analytics-metric { border: 1px solid var(--line); }
-    .metric { min-height: 0; padding: 18px; }
-    .metric::before { display: none; }
-    .metric strong { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .metric strong.metric-when { font-size: 22px; line-height: 34px; }
-    .metric.metric-alert { background: var(--panel); border-color: var(--warning-panel-border); }
-    .metric.metric-alert strong { color: var(--amber); }
-    .analytics-metric:nth-child(n) { min-height: 0; border-top: 1px solid var(--line); }
-    .weekday-chip { position: relative; }
-
-    .warning-panel, .warning-panel.has-warnings { background: var(--panel); }
-    tr.row-warning td, tr.row-denied td { background: transparent; }
-
-    button.primary { border-color: var(--accent); background: var(--accent); }
-    button.primary:hover { border-color: var(--accent-strong); background: var(--accent-strong); }
-    button.danger { border-color: #6b3438; background: transparent; }
     :is(button, input, select, textarea, summary, [tabindex]):focus-visible {
-      outline: 2px solid var(--focus);
+      outline: 3px solid var(--focus);
       outline-offset: 2px;
     }
+    .switch input:focus-visible + .switch-track { outline: 3px solid var(--focus); }
+    input[type="checkbox"], input[type="radio"] { accent-color: var(--mat); }
+    button.primary { border-color: var(--mat); background: var(--mat); color: #fff; }
+    button.primary:hover { border-color: #0d3a2d; background: #0d3a2d; }
+    button.danger { border-color: #d9a29e; background: #fff; }
 
-    .heading-actions { display: flex; gap: 8px; }
-    #card-editor, #kit-editor { scroll-margin-top: 88px; }
-
-    .row-menu summary {
-      display: inline-grid;
-      place-items: center;
-      width: 40px;
-      height: 36px;
-      border-radius: var(--radius-sm);
-      color: var(--muted);
-      font-size: 20px;
-      cursor: pointer;
-      list-style: none;
+    header {
+      position: static;
+      flex-wrap: wrap;
+      margin: 0 0 20px;
+      padding: 16px 0;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      background: none;
     }
+    .header-tools { align-items: center; }
+    .access-panel { padding: 0; border: 0; background: none; }
+    .access-panel.signed-in .access-field { display: none; }
+    .access-status { min-width: 0; min-height: 0; }
+    .access-status.access-unlocked { color: var(--ink); }
+    .tabs { margin: 0; padding: 0; border: 0; background: none; }
+    body:not(.signed-in) .tabs { display: none; }
+    .tab-button { min-height: 40px; padding: 8px 12px; color: var(--ink); font-size: 16px; font-weight: 500; text-align: left; }
+    .tab-button:hover { background: var(--surface-strong); }
+    .tab-button.active { border-color: transparent; background: var(--mat); color: #fff; box-shadow: none; }
+    .tab-badge { background: var(--tag); color: #2b2100; }
+
+    .panel, .analytics-metric { border: 1px solid var(--line); }
+    .analytics-metric:nth-child(n) { min-height: 0; border-top: 1px solid var(--line); }
+    .analytics-metric strong { font-family: var(--display); font-weight: 600; }
+    .chart-list .chart-fill, .chart-fill { background: var(--mat); }
+    .weekday-chip { position: relative; }
+    .heading-actions { display: flex; gap: 8px; }
+    .person strong { font-size: 15px; }
+    .checkline { white-space: nowrap; }
+    .row-note { display: block; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+    .badge { font-size: 13px; font-weight: 600; border-radius: 4px; }
+    #swipes-body .badge { white-space: normal; }
+    tr.row-warning td, tr.row-denied td { background: none; }
+    tr.selected td, tr.selected:hover td { background: var(--soft-green) !important; }
+    .day-row th { position: static; padding: 18px 16px 6px; border-bottom: 1px solid var(--line); color: var(--heading-ink); font-family: var(--display); font-size: 17px; font-weight: 600; text-align: left; }
+    .day-row:hover th { background: none; }
+
+    /* Now */
+    .now-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 16px; }
+    .now-head p { margin: 0; }
+    .now-line { display: flex; flex-wrap: wrap; gap: 0 28px; color: var(--heading-ink); font-size: 32px; line-height: 1.2; }
+    .now-line strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .board {
+      margin-bottom: 24px;
+      padding: 12px;
+      border-radius: 10px;
+      background-color: var(--mat);
+      background-image:
+        linear-gradient(var(--mat-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
+      background-position: 11px 11px;
+      background-size: 24px 24px;
+    }
+    .bays { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
+    .bay { display: flex; flex-direction: column; gap: 10px; min-height: 104px; padding: 12px 14px; border: 1px solid #5b8f7f; border-radius: 4px; background: var(--mat); color: var(--mat-ink); }
+    .bay.in-use { border-color: var(--tag); }
+    .bay h3 { margin: 0; color: #fff; line-height: 1.2; }
+    .bay p { margin: 0; }
+    .name-tag { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; padding: 8px 8px 8px 12px; border-radius: 3px; background: var(--tag); color: #2b2100; }
+    .name-tag strong { grid-column: 1; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .name-tag span { grid-column: 1; font-size: 14px; }
+    .name-tag button { grid-column: 2; grid-row: 1 / span 2; min-height: 40px; padding: 4px 12px; border-color: #2b2100; background: none; color: #2b2100; }
+    .name-tag button:hover { background: #2b2100; color: var(--tag); }
+    .name-tag button:focus-visible { outline-color: #2b2100; outline-offset: -4px; }
+
+    .notices { margin: 0; padding: 0; list-style: none; }
+    .notices li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+    .notices li:last-child { border-bottom: 0; }
+    .notices li.subtle { display: block; }
+    .notices strong { font-weight: 600; }
+    .notices span { grid-column: 1; color: var(--muted); font-size: 15px; }
+    .notices time { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 14px; }
+    .warning-panel, .warning-panel.has-warnings { grid-column: auto; border-color: var(--line); background: var(--panel); }
+    .now-grid { grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); align-items: start; }
+    .now-grid:has(#warnings-panel.hidden) { grid-template-columns: 1fr; }
+
+    /* List on the left, the thing you are working on at the right */
+    .split { grid-template-columns: minmax(0, 1fr); align-items: start; }
+    .split > * { min-width: 0; }
+    .cards-table table, .split .list .wide-table table, .certifications-table table { min-width: 0; }
+    .split .side { scroll-margin-top: 16px; overflow: visible; }
+
+    .row-menu summary { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-sm); color: var(--muted); font-size: 22px; cursor: pointer; list-style: none; }
     .row-menu summary::-webkit-details-marker { display: none; }
     .row-menu summary:hover, .row-menu[open] summary { background: var(--surface-strong); color: var(--ink); }
     .row-menu > div { display: grid; gap: 6px; padding-top: 6px; }
 
-    @media (max-width: 1180px) {
-      header { flex-wrap: wrap; }
-      .header-tools { margin-left: auto; }
-      .tabs { order: 3; flex-basis: 100%; }
+    @media (min-width: 881px) {
+      body.signed-in main { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 0 28px; align-items: start; }
+      body.signed-in header { position: sticky; top: 0; grid-row: 1 / span 20; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 18px; height: 100vh; margin: 0; padding: 24px 20px 24px 0; border: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+      body.signed-in main > .tab-panel { grid-column: 2; padding-top: 24px; }
+      body.signed-in h1 { padding-left: 12px; }
+      body.signed-in .tabs { flex: 0 0 auto; flex-direction: column; }
+      body.signed-in .tab-button { display: flex; align-items: center; justify-content: space-between; }
+      .tab-button[data-group-start] { margin-top: 16px; }
+      body.signed-in .header-tools { flex: 0 0 auto; flex-direction: column; align-items: stretch; gap: 8px; margin-top: auto; padding-left: 12px; }
+      body.signed-in .access-panel { flex-direction: column; align-items: stretch; gap: 8px; }
+      body.signed-in .access-status { order: -1; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }
+    }
+
+    @media (min-width: 1180px) {
+      .split:has(> .side:not(.hidden)) { grid-template-columns: minmax(0, 1fr) 400px; }
+      .split .list { grid-column: 1; }
+      .split .side { grid-column: 2; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; }
+      .split .full-row { grid-column: 1 / -1; }
+      .split:not(:has(> .side:not(.hidden))) .list { grid-column: 1 / -1; }
+      #cert-content .side, #cert-content .list { grid-row: 1; }
+      .split .side .card-editor-layout, #card-form.show-account-fields .side .card-editor-layout,
+      .side #card-form.show-account-fields .card-editor-layout,
+      .split .side .form-grid, .split .side .account-grid { grid-template-columns: minmax(0, 1fr); }
+      .split .side .form-grid .full { grid-column: auto; }
+      .split .side .form-actions { position: sticky; bottom: 0; flex-wrap: wrap; border-top: 1px solid var(--line); background: var(--panel); }
     }
 
     @media (max-width: 880px) {
-      main { width: 100%; }
-      header { position: static; flex-direction: row; align-items: center; margin-bottom: 8px; padding: 10px 0; }
-      h1 { max-width: none; font-size: 19px; }
+      main { padding: 0 14px 32px; }
+      header { flex-direction: row; align-items: center; gap: 10px; margin: 0; padding: 12px 0; border: 0; }
+      h1 { max-width: none; font-size: 22px; }
       .header-tools { display: flex; width: auto; margin-left: auto; }
-      .header-tools .subtle { font-size: 13px; }
-      .header-tools:has(.access-panel:not(.signed-in)) { flex-wrap: wrap; width: 100%; margin-left: 0; }
-      .access-panel:not(.signed-in) { flex: 1 1 100%; }
+      body:not(.signed-in) .header-tools { flex-wrap: wrap; width: 100%; margin-left: 0; }
+      body:not(.signed-in) .access-panel { flex: 1 1 100%; }
       .access-panel.signed-in { display: flex; width: auto; padding: 0; }
-      .panel-heading { flex-direction: row; align-items: center; flex-wrap: wrap; }
-      .panel-heading button { width: auto; }
+      .access-panel.signed-in .access-status { display: none; }
+      .access-panel.signed-in button { width: auto; min-height: 44px; }
+      .signed-in #connection .subtle { display: none; }
+      .tab-menu { width: calc(100% + 28px); margin: 0 -14px 18px; padding: 8px 14px; }
+      .tab-menu select { border-color: var(--mat); background: var(--mat); color: #fff; font-weight: 600; }
+      body:not(.signed-in) .tab-menu { display: none; }
+      .now-grid { grid-template-columns: minmax(0, 1fr); }
       .grid > *, .analytics-charts > * { min-width: 0; }
+      .panel-heading { flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .panel-heading button { width: auto; }
+      .stack-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+      .stack-table td { width: auto; padding: 0; }
+      .stack-table td::before { display: none; }
+      .stack-table td:nth-child(2) { grid-column: 1; }
+      .stack-table td:nth-child(3) { grid-column: 1; }
+      .stack-table td:nth-child(4) { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+      .stack-table td[colspan] { grid-column: 1 / -1; }
+      .checkout-button { width: auto; min-height: 44px; }
     }
 
     @media (max-width: 620px) {
-      .access-panel.signed-in .access-status { max-width: 26vw; }
-      .access-panel.signed-in button { min-height: 44px; }
-      .header-tools:has(.signed-in) #connection .subtle { display: none; }
-      .tab-menu { width: calc(100% + 16px); margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
-      .summary, .analytics-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .metric { padding: 14px; }
-      .metric strong { font-size: 28px; }
-      .metric strong.metric-when { font-size: 17px; line-height: 28px; }
-      .stack-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
-      .stack-table td[colspan] { grid-column: 1 / -1; }
+      .split .list .wide-table table, .certifications-table table { min-width: 560px; }
+      .now-line { font-size: 26px; gap: 0 20px; }
+      .bays { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .board { padding: 8px; }
+      .bay { min-height: 84px; padding: 10px; }
+      .bay.in-use { grid-column: 1 / -1; }
+      .analytics-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <div>
-        <h1>Makerspace</h1>
-      </div>
+      <h1>Makerspace</h1>
     <nav class="tabs" role="tablist" aria-label="Main views">
       <button class="tab-button active" role="tab" aria-selected="true" aria-controls="tab-dashboard" data-tab="dashboard" type="button">Now</button>
       <button class="tab-button hidden" data-tab="swipes" type="button">Activity</button>
@@ -1973,7 +2064,7 @@
         <span id="pending-card-count" class="tab-badge hidden">0</span>
       </button>
       <button class="tab-button hidden" data-tab="kits" type="button">Kits</button>
-      <button class="tab-button hidden" data-tab="canvas" type="button">
+      <button class="tab-button hidden" data-tab="canvas" data-group-start type="button">
         Canvas
         <span id="canvas-queue-count" class="tab-badge hidden">0</span>
       </button>
@@ -2001,36 +2092,29 @@
     <div class="tab-menu"><label for="mobile-tab-menu">View</label><select id="mobile-tab-menu"><option value="dashboard">Now</option><option value="swipes" hidden>Activity</option><option value="certifications" hidden>Certifications</option><option value="cards" hidden>People</option><option value="kits" hidden>Kits</option><option value="canvas" hidden>Canvas</option><option value="reports" hidden>Reports</option><option value="admin" hidden>Settings</option></select></div>
 
     <section id="tab-dashboard" class="tab-panel active" role="tabpanel">
-      <section class="summary">
-        <div id="people-metric" class="metric">
-          <span>People Inside</span>
-          <strong id="total-active">0</strong>
-        </div>
-        <div id="stations-metric" class="metric">
-          <span>Active Stations</span>
-          <strong id="active-stations">0</strong>
-        </div>
-        <div id="warnings-metric" class="metric">
-          <span>Needs Attention</span>
-          <strong id="warning-count" aria-live="polite" aria-atomic="true">0</strong>
-        </div>
-        <div id="last-swipe-metric" class="metric">
-          <span>Last Swipe</span>
-          <strong id="last-swipe" class="metric-when">--</strong>
-        </div>
+      <section class="now-head">
+        <p class="now-line">
+          <span id="people-metric"><strong id="total-active">0</strong> <span id="people-word">people</span> inside</span>
+          <span id="stations-metric"><strong id="active-stations">0</strong> <span id="stations-word">stations</span> in use</span>
+        </p>
+        <p id="last-swipe-metric" class="subtle">Last swipe: <span id="last-swipe">--</span></p>
       </section>
 
-      <section class="grid">
+      <section id="station-usage-panel" class="board" aria-label="Stations">
+        <div id="stations-body" class="bays"></div>
+      </section>
+
+      <section class="grid now-grid">
         <div id="people-panel" class="panel">
-          <h2>People Inside</h2>
+          <h2>People inside</h2>
           <div class="table-scroll stack-table">
             <table>
               <thead>
                 <tr>
                   <th>Person</th>
-                  <th>Door</th>
-                  <th>Inside For</th>
-                  <th id="people-action-header" class="hidden">Checkout</th>
+                  <th>Where</th>
+                  <th>Inside for</th>
+                  <th id="people-action-header" class="hidden"><span class="visually-hidden">Check out</span></th>
                 </tr>
               </thead>
               <tbody id="people-body"></tbody>
@@ -2038,58 +2122,12 @@
           </div>
         </div>
 
-        <div id="station-usage-panel" class="panel">
-          <h2>Station Usage</h2>
-          <div class="table-scroll stack-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Station</th>
-                  <th>Active</th>
-                  <th id="station-people-header">People</th>
-                </tr>
-              </thead>
-              <tbody id="stations-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section class="grid">
-        <div id="active-sessions-panel" class="panel">
-          <h2>Active Station Sessions</h2>
-          <div class="table-scroll stack-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Person</th>
-                  <th>Station</th>
-                  <th>Elapsed</th>
-                  <th id="session-action-header" class="hidden">Checkout</th>
-                </tr>
-              </thead>
-              <tbody id="sessions-body"></tbody>
-            </table>
-          </div>
-        </div>
-
         <div id="warnings-panel" class="panel warning-panel">
           <div class="panel-heading">
-            <h2>Needs Attention</h2>
-            <button id="clear-warnings" type="button">Clear warnings</button>
+            <h2>Needs attention <span id="warning-count" class="badge warn" aria-live="polite" aria-atomic="true">0</span></h2>
+            <button id="clear-warnings" type="button">Clear all</button>
           </div>
-          <div class="table-scroll stack-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Person</th>
-                  <th>Issue</th>
-                </tr>
-              </thead>
-              <tbody id="warnings-body"></tbody>
-            </table>
-          </div>
+          <ul id="warnings-body" class="notices"></ul>
         </div>
       </section>
 
@@ -2133,9 +2171,9 @@
         <span class="subtle">Certifications are visible after you sign in as Admin, Staff, or Volunteer.</span>
       </div>
 
-      <section id="cert-content" class="grid hidden">
-        <div id="cert-edit-panel" class="panel full-row">
-          <h2>Certification</h2>
+      <section id="cert-content" class="grid split hidden">
+        <div id="cert-edit-panel" class="panel side">
+          <h2>Grant a certification</h2>
           <form id="cert-form">
             <div class="form-grid">
               <div>
@@ -2160,8 +2198,8 @@
           </form>
         </div>
 
-        <div class="panel full-row">
-          <h2>Current Certifications</h2>
+        <div class="panel list">
+          <h2>Current certifications</h2>
           <div class="toolbar cert-toolbar">
             <div class="segmented" aria-label="Certification view">
               <button class="active" type="button" data-cert-view="all">All</button>
@@ -2204,7 +2242,7 @@
     <section id="tab-canvas" class="tab-panel" role="tabpanel">
       <section class="grid">
         <section id="canvas-import-panel" class="panel full-row hidden">
-          <h2>Canvas Database Import</h2>
+          <h2>Import from Canvas</h2>
           <p class="panel-note">Upload a Canvas CSV with Email, Student, bid, and the nine certification columns. Use 1 for certified and leave blank for not certified. Pending local changes are preserved.</p>
           <div class="form-grid single-column">
             <div>
@@ -2219,7 +2257,7 @@
         </section>
 
         <section id="canvas-sync-panel" class="panel full-row hidden">
-          <h2>Pending Canvas Updates <span id="canvas-sync-count" class="badge warn">0</span></h2>
+          <h2>Changes to copy into Canvas <span id="canvas-sync-count" class="badge warn">0</span></h2>
           <p class="panel-note">This server is the master database. After manually reflecting each change in Canvas, tick Updated in Canvas to clear it from this queue.</p>
           <div class="table-scroll wide-table">
             <table>
@@ -2245,7 +2283,7 @@
         <section id="analytics-panel" class="full-row hidden">
           <div class="analytics-header">
             <div>
-              <h2>Usage Analytics</h2>
+              <h2>Usage</h2>
               <p id="analytics-status" class="analytics-status">Loading usage data...</p>
             </div>
             <div class="analytics-controls">
@@ -2273,26 +2311,26 @@
 
           <div class="analytics-charts">
             <section class="panel analytics-chart">
-              <h3>Station Time</h3>
+              <h3>Time by station</h3>
               <div id="station-time-chart" class="chart-list"></div>
             </section>
             <section class="panel analytics-chart">
-              <h3>Station Sessions</h3>
+              <h3>Sessions by station</h3>
               <div id="station-session-chart" class="chart-list"></div>
             </section>
             <section class="panel analytics-chart">
-              <h3>Station Starts by Hour</h3>
+              <h3>Starts by hour</h3>
               <div id="hourly-usage-chart" class="chart-list"></div>
             </section>
             <section class="panel analytics-chart">
-              <h3>Station Starts by Day</h3>
+              <h3>Starts by day</h3>
               <div id="weekday-usage-chart" class="chart-list"></div>
             </section>
           </div>
 
           <div class="analytics-charts">
             <section class="panel analytics-chart full-row">
-              <h2>Station Details</h2>
+              <h2>Station details</h2>
               <div class="table-scroll">
                 <table>
                   <thead><tr><th>Station</th><th>Sessions</th><th>Total Time</th><th>Average</th><th>Users</th><th>Active</th></tr></thead>
@@ -2308,7 +2346,7 @@
     <section id="tab-admin" class="tab-panel" role="tabpanel">
       <section class="grid">
         <section id="schedule-panel" class="panel full-row hidden">
-          <h2>Open Hours</h2>
+          <h2>Open hours</h2>
           <form id="schedule-form" class="schedule-form">
             <div>
               <label>Open days</label>
@@ -2328,7 +2366,7 @@
         </section>
 
         <div id="station-rules-panel" class="panel full-row">
-          <h2>Station Rules</h2>
+          <h2>Station rules</h2>
           <div class="table-scroll station-rules-table">
             <table>
               <thead>
@@ -2344,7 +2382,7 @@
         </div>
 
         <div id="certify-permissions-panel" class="panel full-row hidden">
-          <h2>Certify Permissions</h2>
+          <h2>Who can certify</h2>
           <p class="panel-note">These permissions control who can grant certifications from this website and through the station reader double-swipe flow.</p>
           <div class="toolbar">
             <div>
@@ -2357,7 +2395,7 @@
 
         <section id="audit-panel" class="panel full-row hidden">
           <div class="panel-heading">
-            <h2>Audit Log</h2>
+            <h2>Audit log</h2>
           </div>
           <div class="table-scroll wide-table">
             <table>
@@ -2383,13 +2421,13 @@
         <span class="subtle">The card database is restricted to Staff and Admin accounts.</span>
       </div>
 
-      <section id="card-content" class="grid hidden">
-        <div class="panel full-row">
-          <h2>Pending Cards</h2>
+      <section id="card-content" class="grid split hidden">
+        <div id="pending-panel" class="panel full-row">
+          <h2>New cards to enroll</h2>
           <div id="pending-cards-body" class="pending-list"></div>
         </div>
 
-        <div class="panel full-row">
+        <div class="panel list">
           <div class="panel-heading">
             <h2>Cards</h2>
             <div class="heading-actions">
@@ -2410,7 +2448,6 @@
                 <tr>
                   <th>Person</th>
                   <th>Card ID</th>
-                  <th>Email</th>
                   <th id="cards-bronco-heading">BroncoID</th>
                 </tr>
               </thead>
@@ -2418,7 +2455,7 @@
             </table>
           </div>
         </div>
-        <div id="card-editor" class="panel full-row">
+        <div id="card-editor" class="panel side">
           <h2 id="card-editor-title">Add a card</h2>
           <form id="card-form">
             <div class="card-editor-layout">
@@ -2518,8 +2555,8 @@
         <span class="subtle">Kits are checked out by swiping a kit card and then a user card at the kit reader.</span>
       </div>
 
-      <section id="kit-content" class="grid hidden">
-        <div class="panel full-row">
+      <section id="kit-content" class="grid split hidden">
+        <div class="panel list">
           <div class="panel-heading">
             <h2>Kits</h2>
             <button id="add-kit" class="primary" type="button">Add kit</button>
@@ -2547,7 +2584,7 @@
           </div>
         </div>
 
-        <div id="kit-editor" class="panel full-row">
+        <div id="kit-editor" class="panel side">
           <h2 id="kit-editor-title">Add a kit</h2>
           <form id="kit-form">
             <div class="form-grid">
@@ -2587,7 +2624,7 @@
         </div>
 
         <div class="panel full-row">
-          <h2>Kit Checkout History</h2>
+          <h2>Checkout history</h2>
           <div class="table-scroll wide-table">
             <table>
               <thead>
@@ -2757,8 +2794,6 @@
       hasDashboardLoaded: false,
       lastDashboardSuccessAt: "",
       lastDashboardData: null,
-      lastWarningCount: 0,
-      warningPulseTimer: null,
       idleLogoutTimer: null,
       loginCooldownTimer: null,
       lastIdleActivityAt: 0,
@@ -2768,7 +2803,6 @@
     const IDLE_LOGOUT_MS = 5 * 60 * 1000;
 
     const connection = document.getElementById("connection");
-    const warningsMetric = document.getElementById("warnings-metric");
     const totalActive = document.getElementById("total-active");
     const activeStations = document.getElementById("active-stations");
     const warningCount = document.getElementById("warning-count");
@@ -2776,9 +2810,6 @@
     const peoplePanel = document.getElementById("people-panel");
     const peopleActionHeader = document.getElementById("people-action-header");
     const stationUsagePanel = document.getElementById("station-usage-panel");
-    const stationPeopleHeader = document.getElementById("station-people-header");
-    const activeSessionsPanel = document.getElementById("active-sessions-panel");
-    const sessionActionHeader = document.getElementById("session-action-header");
     const warningsPanel = document.getElementById("warnings-panel");
     const clearWarningsButton = document.getElementById("clear-warnings");
     const recentSwipesPanel = document.getElementById("recent-swipes-panel");
@@ -2807,7 +2838,6 @@
     const analyticsStationsBody = document.getElementById("analytics-stations-body");
     const peopleBody = document.getElementById("people-body");
     const stationsBody = document.getElementById("stations-body");
-    const sessionsBody = document.getElementById("sessions-body");
     const warningsBody = document.getElementById("warnings-body");
     const swipesBody = document.getElementById("swipes-body");
     const swipeActionsHeading = document.getElementById("swipe-actions-heading");
@@ -2941,21 +2971,29 @@
       });
     }
 
-    function formatWhen(value) {
-      if (!value) return "--";
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return "--";
+    function formatClock(value) {
+      const date = new Date(value || NaN);
+      return Number.isNaN(date.getTime())
+        ? "--"
+        : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }
+
+    function dayLabel(value) {
+      const date = new Date(value || NaN);
+      if (Number.isNaN(date.getTime())) return "Unknown date";
       const now = new Date();
-      const time = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      if (date.toDateString() === now.toDateString()) return `Today, ${time}`;
+      if (date.toDateString() === now.toDateString()) return "Today";
       const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-      if (date.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
-      const day = date.toLocaleDateString([], {
+      if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+      return date.toLocaleDateString([], {
         month: "short",
         day: "numeric",
         ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" })
       });
-      return `${day}, ${time}`;
+    }
+
+    function formatWhen(value) {
+      return formatClock(value) === "--" ? "--" : `${dayLabel(value)}, ${formatClock(value)}`;
     }
 
     function formatDateTime(value) {
@@ -2993,6 +3031,11 @@
       return `${secs}s`;
     }
 
+    function formatElapsed(seconds) {
+      const minutes = Math.floor(Number(seconds) / 60);
+      return minutes < 1 ? "Just started" : formatDuration(minutes * 60).replace(/ 0s$/, "");
+    }
+
     function emptyRow(colspan, text) {
       return `<tr><td colspan="${colspan}" class="subtle">${text}</td></tr>`;
     }
@@ -3007,9 +3050,8 @@
       warningCount.textContent = "--";
       lastSwipe.textContent = "--";
       peopleBody.innerHTML = loadingRow(3);
-      stationsBody.innerHTML = loadingRow(3);
-      sessionsBody.innerHTML = loadingRow(3);
-      warningsBody.innerHTML = loadingRow(3);
+      stationsBody.innerHTML = `<div class="bay"><h3>Loading stations</h3></div>`;
+      warningsBody.innerHTML = `<li class="subtle">Loading...</li>`;
       swipesBody.innerHTML = loadingRow(7);
     }
 
@@ -3150,13 +3192,13 @@
     function personCell(row) {
       const name = row.display_name || row.name || "Unknown";
       const designation = row.designation || "";
-      const badge = designation
+      const badge = designation && designation !== "User"
         ? `<span class="badge ${designationClass(designation)}">${escapeHtml(designation)}</span>`
         : "";
       return `
         <div class="person">
           <strong>${escapeHtml(name)}</strong>
-          <small>${badge}</small>
+          ${badge ? `<small>${badge}</small>` : ""}
         </div>
       `;
     }
@@ -3372,6 +3414,7 @@
         : "View only";
       accessStatus.title = roleName ? `Signed in as ${accessStatus.textContent}` : "";
       accessForm.classList.toggle("signed-in", Boolean(state.role));
+      document.body.classList.toggle("signed-in", Boolean(state.role));
 
       accessLoginId.disabled = Boolean(state.role);
       accessPassword.disabled = Boolean(state.role);
@@ -4093,13 +4136,9 @@
       const canViewFull = ["admin", "staff"].includes(role);
       updateTabVisibility(role || "public");
 
-      warningsMetric.classList.toggle("hidden", !canViewFull);
       peoplePanel.classList.toggle("hidden", !canViewPeople);
       peopleActionHeader.classList.toggle("hidden", !canViewFull);
       stationUsagePanel.classList.remove("hidden");
-      stationPeopleHeader.classList.toggle("hidden", !canViewFull);
-      activeSessionsPanel.classList.toggle("hidden", !canViewFull);
-      sessionActionHeader.classList.toggle("hidden", !canViewFull);
       warningsPanel.classList.toggle("hidden", !canViewFull);
       clearWarningsButton.classList.toggle("hidden", !canViewFull);
       recentSwipesPanel.classList.toggle("hidden", !canViewFull);
@@ -4109,7 +4148,8 @@
     function openManualCheckoutDialog(cardId, name) {
       if (!["admin", "staff"].includes(state.role)) return;
       state.manualCheckoutTarget = { type: "person", cardId, name };
-      checkoutTitle.textContent = "Manual Checkout";
+      checkoutTitle.textContent = "Check out";
+      checkoutAccept.textContent = "Check out";
       checkoutMessage.textContent = `Set the exit time for ${name || "this person"}. Any open station sessions will close at the same time.`;
       checkoutTime.value = localDateTimeInputValue();
       checkoutModal.classList.remove("hidden");
@@ -4119,8 +4159,9 @@
     function openStationCheckoutDialog(sessionId, personName, stationName) {
       if (!["admin", "staff"].includes(state.role)) return;
       state.manualCheckoutTarget = { type: "station", sessionId, personName, stationName };
-      checkoutTitle.textContent = "Station Checkout";
-      checkoutMessage.textContent = `Set the station checkout time for ${personName || "this person"} at ${stationName || "this station"}.`;
+      checkoutTitle.textContent = "End session";
+      checkoutAccept.textContent = "End session";
+      checkoutMessage.textContent = `Set when ${personName || "this person"} finished at ${stationName || "this station"}.`;
       checkoutTime.value = localDateTimeInputValue();
       checkoutModal.classList.remove("hidden");
       checkoutTime.focus();
@@ -4320,41 +4361,36 @@
 
       totalActive.textContent = data.total_active;
       activeStations.textContent = activeStationCount;
+      document.getElementById("people-word").textContent = Number(data.total_active) === 1 ? "person" : "people";
+      document.getElementById("stations-word").textContent = activeStationCount === 1 ? "station" : "stations";
       warningCount.textContent = warningTotal;
       lastSwipe.textContent = lastSwipeAt
         ? formatWhen(lastSwipeAt)
         : "--";
       setConnectionStatus("Live", "ok", false, formatTime(data.server_time));
-      warningsMetric.classList.toggle("metric-alert", warningTotal > 0);
       warningsPanel.classList.toggle("has-warnings", warningTotal > 0);
-      if (state.hasDashboardLoaded && warningTotal > state.lastWarningCount) {
-        warningsMetric.classList.remove("metric-pulse");
-        window.clearTimeout(state.warningPulseTimer);
-        window.requestAnimationFrame(() => warningsMetric.classList.add("metric-pulse"));
-        state.warningPulseTimer = window.setTimeout(() => {
-          warningsMetric.classList.remove("metric-pulse");
-        }, 2600);
-      }
-      state.lastWarningCount = warningTotal;
       state.hasDashboardLoaded = true;
       updateDashboardVisibility(data);
       clearWarningsButton.disabled = warningTotal === 0;
       swipeActionsHeading.classList.toggle("hidden", !canEditSwipes);
 
+      const stationsByCard = new Map(
+        activeSessions.map(session => [session.card_id, session.station_name])
+      );
       const peopleBodyChanged = updateRows(peopleBody, activePeople.length
         ? activePeople.map(person => `
           <tr>
             <td data-label="Person">${personCell(person)}</td>
-            <td data-label="Door">${escapeHtml(person.entry_door_name)}</td>
-            <td data-label="Inside for">${formatDuration(person.elapsed_seconds)}</td>
+            <td data-label="Where">${stationsByCard.has(person.card_id) ? escapeHtml(stationsByCard.get(person.card_id)) : `<span class="subtle">Came in by ${escapeHtml(person.entry_door_name)}</span>`}</td>
+            <td data-label="Inside for">${formatElapsed(person.elapsed_seconds).replace("Just started", "Just arrived")}</td>
             ${canManuallyCheckout ? `
-              <td data-label="Checkout">
+              <td data-label="">
                 <button class="checkout-button" type="button" data-manual-checkout="${escapeHtml(person.card_id)}">Check out</button>
               </td>
             ` : ""}
           </tr>
         `).join("")
-        : emptyRow(canManuallyCheckout ? 4 : 3, "No one is currently counted inside"));
+        : emptyRow(canManuallyCheckout ? 4 : 3, "No one is inside. People appear here when they swipe in at a door."));
 
       if (peopleBodyChanged) peopleBody.querySelectorAll("button[data-manual-checkout]").forEach(button => {
         button.addEventListener("click", () => {
@@ -4366,32 +4402,36 @@
         });
       });
 
-      stationsBody.innerHTML = stations.length
-        ? stations.map(station => `
-          <tr>
-            <td data-label="Station">${escapeHtml(station.station_name)}</td>
-            <td data-label="Active"><span class="badge ${station.active_sessions ? "in" : "empty"}">${station.active_sessions}</span></td>
-            ${canViewStationPeople ? `<td data-label="People">${escapeHtml(station.active_cards || "--")}</td>` : ""}
-          </tr>
-        `).join("")
-        : emptyRow(canViewStationPeople ? 3 : 2, "No stations configured");
+      // Sessions at stations hidden from the board still need a bay here.
+      const bays = stations.map(station => ({ ...station }));
+      activeSessions.forEach(session => {
+        if (!bays.some(bay => bay.station_id === session.station_id)) {
+          bays.push({
+            station_id: session.station_id,
+            station_name: session.station_name,
+            active_sessions: activeSessions.filter(item => item.station_id === session.station_id).length
+          });
+        }
+      });
+      const stationsBodyChanged = updateRows(stationsBody, bays.length
+        ? bays.map(bay => {
+          const sessions = activeSessions.filter(item => item.station_id === bay.station_id);
+          const status = !bay.active_sessions
+            ? `<p class="bay-free">Free</p>`
+            : sessions.length
+              ? sessions.map(session => `
+                <div class="name-tag">
+                  <strong>${escapeHtml(session.display_name || session.name || "Unknown")}</strong>
+                  <span>${formatElapsed(session.elapsed_seconds)}</span>
+                  ${canManuallyCheckout ? `<button type="button" data-station-checkout="${escapeHtml(session.session_id)}" aria-label="End ${escapeHtml(session.display_name || session.name || "this")} session at ${escapeHtml(bay.station_name)}">End</button>` : ""}
+                </div>
+              `).join("")
+              : `<div class="name-tag"><strong>In use</strong><span>${bay.active_sessions === 1 ? "1 person" : `${bay.active_sessions} people`}</span></div>`;
+          return `<div class="bay${bay.active_sessions ? " in-use" : ""}"><h3>${escapeHtml(bay.station_name)}</h3>${status}</div>`;
+        }).join("")
+        : `<div class="bay"><h3>No stations to show</h3><p class="bay-free">Turn stations on under Settings.</p></div>`);
 
-      const sessionsBodyChanged = updateRows(sessionsBody, activeSessions.length
-        ? activeSessions.map(session => `
-          <tr>
-            <td data-label="Person">${personCell(session)}</td>
-            <td data-label="Station">${escapeHtml(session.station_name)}</td>
-            <td data-label="Elapsed">${formatDuration(session.elapsed_seconds)}</td>
-            ${canManuallyCheckout ? `
-              <td data-label="Checkout">
-                <button class="checkout-button" type="button" data-station-checkout="${escapeHtml(session.session_id)}">Check out</button>
-              </td>
-            ` : ""}
-          </tr>
-        `).join("")
-        : emptyRow(canManuallyCheckout ? 4 : 3, "No active station sessions"));
-
-      if (sessionsBodyChanged) sessionsBody.querySelectorAll("button[data-station-checkout]").forEach(button => {
+      if (stationsBodyChanged) stationsBody.querySelectorAll("button[data-station-checkout]").forEach(button => {
         button.addEventListener("click", () => {
           const session = activeSessions.find(item => String(item.session_id) === button.dataset.stationCheckout);
           openStationCheckoutDialog(
@@ -4402,20 +4442,21 @@
         });
       });
 
-      warningsBody.innerHTML = warnings.length
+      updateRows(warningsBody, warnings.length
         ? warnings.map(warning => `
-          <tr class="${issueRowClass(warning)}">
-            <td data-label="Time">${formatWhen(warning.timestamp)}</td>
-            <td data-label="Person">${personCell(warning)}</td>
-            <td data-label="Incident"><div class="incident-copy"><strong>${escapeHtml(warningLabel(warning.warning))}</strong><span>${escapeHtml(warning.details || warning.station_name || "Review this event")}</span></div></td>
-          </tr>
+          <li class="${warning.allowed === false ? "denied" : ""}">
+            <strong>${escapeHtml(warningLabel(warning.warning))}</strong>
+            <span>${escapeHtml(warning.display_name || warning.name || "Unknown card")}${warning.station_name ? ` at ${escapeHtml(warning.station_name)}` : ""}</span>
+            <time datetime="${escapeHtml(warning.timestamp)}">${formatWhen(warning.timestamp)}</time>
+          </li>
         `).join("")
-        : emptyRow(3, "Nothing needs attention");
+        : `<li class="subtle">Nothing needs attention.</li>`);
 
       const swipesBodyChanged = updateRows(swipesBody, recentSwipes.length
-        ? recentSwipes.map(swipe => `
+        ? recentSwipes.map((swipe, index) => `
+          ${index && dayLabel(recentSwipes[index - 1].timestamp) === dayLabel(swipe.timestamp) ? "" : `<tr class="day-row"><th colspan="${canEditSwipes ? 8 : 7}" scope="rowgroup">${dayLabel(swipe.timestamp)}</th></tr>`}
           <tr class="${issueRowClass(swipe)}">
-            <td data-label="Time">${formatWhen(swipe.timestamp)}</td><td data-label="Person">${personCell(swipe)}</td><td data-label="Place">${escapeHtml(swipe.station_name)}</td><td data-label="Action"><span class="badge ${actionClass(swipe.action, swipe.allowed)}">${escapeHtml(actionLabel(swipe.action))}</span></td><td data-label="Duration">${formatDuration(swipe.duration_seconds)}</td><td data-label="Inside">${escapeHtml(swipe.active_users)}</td><td data-label="Warning">${swipe.warning ? `<span class="badge ${swipe.warning === "cert_granted_via_swipe" ? "in" : "warn"}">${escapeHtml(warningLabel(swipe.warning))}</span>` : "--"}</td>${canEditSwipes ? `<td data-label="Actions"><details class="row-menu" name="swipe-menu"><summary aria-label="More actions for this swipe">&#8943;</summary><div><button type="button" data-edit-swipe="${escapeHtml(swipe.id)}">Edit</button><button class="danger" type="button" data-delete-swipe="${escapeHtml(swipe.id)}">Delete</button></div></details></td>` : ""}
+            <td data-label="Time">${formatClock(swipe.timestamp)}</td><td data-label="Person">${personCell(swipe)}</td><td data-label="Place">${escapeHtml(swipe.station_name)}</td><td data-label="Action"><span class="badge ${actionClass(swipe.action, swipe.allowed)}">${escapeHtml(actionLabel(swipe.action))}</span></td><td data-label="Duration">${formatDuration(swipe.duration_seconds)}</td><td data-label="Inside">${escapeHtml(swipe.active_users)}</td><td data-label="Warning">${swipe.warning ? `<span class="badge ${swipe.warning === "cert_granted_via_swipe" ? "in" : "warn"}">${escapeHtml(warningLabel(swipe.warning))}</span>` : "--"}</td>${canEditSwipes ? `<td data-label="Actions"><details class="row-menu" name="swipe-menu"><summary aria-label="More actions for this swipe">&#8943;</summary><div><button type="button" data-edit-swipe="${escapeHtml(swipe.id)}">Edit</button><button class="danger" type="button" data-delete-swipe="${escapeHtml(swipe.id)}">Delete</button></div></details></td>` : ""}
           </tr>
         `).join("")
         : emptyRow(canEditSwipes ? 8 : 7, "No swipes yet"));
@@ -4646,6 +4687,7 @@
       const showBroncoId = canManageAccounts();
       state.selectedCardId = card.card_id;
       state.selectedCardPersonRef = card.person_ref || "";
+      markSelectedCard();
       cardBroncoId.value = showBroncoId ? (card.bronco_id || "") : "";
       const linkedPerson = state.people.find(
         person => person.person_ref === state.selectedCardPersonRef
@@ -4681,7 +4723,7 @@
         : state.cards;
       const visibleCards = filteredCards.slice(0, CARD_ROSTER_LIMIT);
       const showBroncoId = canManageAccounts();
-      const cardColumnCount = showBroncoId ? 4 : 3;
+      const cardColumnCount = showBroncoId ? 3 : 2;
 
       if (filteredCards.length > visibleCards.length) {
         cardListSummary.textContent = `Showing ${visibleCards.length} of ${filteredCards.length}. Keep typing to narrow the list.`;
@@ -4694,14 +4736,14 @@
       cardsBody.innerHTML = visibleCards.length
         ? visibleCards.map(card => `
           <tr data-card-id="${escapeHtml(card.card_id)}" tabindex="0" role="button" aria-label="Edit ${escapeHtml(card.display_name || card.name || card.card_id)}">
-            <td>${personCell(card)}</td>
+            <td>${personCell(card)}${card.email ? `<span class="row-note">${escapeHtml(card.email)}</span>` : ""}</td>
             <td>${escapeHtml(card.card_id)}</td>
-            <td>${escapeHtml(card.email || "--")}</td>
             ${showBroncoId ? `<td>${escapeHtml(card.bronco_id || "--")}</td>` : ""}
           </tr>
         `).join("")
         : emptyRow(cardColumnCount, state.cards.length ? "No matching cards" : "No cards saved");
 
+      markSelectedCard();
       cardsBody.querySelectorAll("tr[data-card-id]").forEach(row => {
         const selectCard = () => {
           selectCardForEdit(
@@ -4984,7 +5026,7 @@
       pendingCardCount.classList.toggle("hidden", count === 0);
 
       if (!canEnroll) {
-        pendingCardsBody.innerHTML = `<div class="pending-empty subtle">Unlock card database access to see pending cards</div>`;
+        pendingCardsBody.innerHTML = `<div class="pending-empty subtle">Sign in as Staff or Admin to see pending cards</div>`;
         return;
       }
 
@@ -5002,21 +5044,28 @@
             <button type="button" data-enroll-card-id="${escapeHtml(card.card_id)}">Enroll</button>
           </div>
         `).join("")
-        : `<div class="pending-empty subtle">No pending cards</div>`;
+        : `<div class="pending-empty subtle">No new cards. Unknown cards appear here after they are swiped.</div>`;
 
       pendingCardsBody.querySelectorAll("button[data-enroll-card-id]").forEach(button => {
         button.addEventListener("click", () => enrollPendingCard(button.dataset.enrollCardId));
       });
     }
 
+    function markSelectedCard() {
+      cardsBody.querySelectorAll("tr[data-card-id]").forEach(row => {
+        row.classList.toggle("selected", Boolean(state.selectedCardId) && row.dataset.cardId === state.selectedCardId);
+      });
+    }
+
     function showEditor(panelId, fieldId) {
-      document.getElementById(panelId).scrollIntoView({ block: "start" });
+      document.getElementById(panelId).scrollIntoView({ block: "nearest" });
       document.getElementById(fieldId).focus({ preventScroll: true });
     }
 
     function resetCardForm() {
       document.getElementById("card-editor-title").textContent = "Add a card";
       state.selectedCardId = "";
+      markSelectedCard();
       state.selectedCardPersonRef = "";
       document.getElementById("card-form").reset();
       cardBroncoId.value = "";
