@@ -18,6 +18,7 @@ PicoScanner is an RFID check-in system for makerspaces and similar shared spaces
 ```text
 Code/
   Pi 3/       Flask server, dashboard, configuration, and test-data sender
+              (keep static/ beside app.py; it holds the dashboard fonts)
   Pico W/     MicroPython reader firmware and RFID helpers
 ```
 
