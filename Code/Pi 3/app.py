@@ -3276,7 +3276,16 @@ def dashboard_data():
             if can_view_full_dashboard
             else []
         )
-        latest_swipes = recent_swipe_rows(conn, 1)
+        # Automatic and manual closures are records, not card swipes.
+        latest_swipe = conn.execute(
+            """
+            SELECT MAX(timestamp) AS timestamp
+            FROM swipe_events
+            WHERE action NOT IN (
+                'auto_exit', 'manual_exit', 'station_auto_out', 'station_manual_out'
+            )
+            """
+        ).fetchone()
         warnings = warning_rows(conn, 10) if can_view_full_dashboard else []
         conn.close()
 
@@ -3293,9 +3302,7 @@ def dashboard_data():
                 ]
             ),
             "last_swipe_at": (
-                latest_swipes[0]["timestamp"]
-                if latest_swipes
-                else ""
+                latest_swipe["timestamp"] or ""
             ),
             "stations": stations,
             "active_people": active_people,
@@ -5983,7 +5990,7 @@ def recent_swipe_rows(conn, limit, query="", station_id="", warning_only=False):
         FROM swipe_events
         LEFT JOIN cards ON cards.card_id = swipe_events.card_id
         {where}
-        ORDER BY id DESC
+        ORDER BY swipe_events.timestamp DESC, swipe_events.id DESC
         LIMIT ?
         """,
         (*params, limit),
@@ -6023,7 +6030,7 @@ def warning_rows(conn, limit):
         WHERE warning != ''
           AND swipe_events.action != 'station_auto_out'
           AND warning_dismissals.swipe_event_id IS NULL
-        ORDER BY id DESC
+        ORDER BY swipe_events.timestamp DESC, swipe_events.id DESC
         LIMIT ?
         """,
         (limit,),
