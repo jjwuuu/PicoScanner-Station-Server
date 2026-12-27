@@ -1610,6 +1610,11 @@ class StationServerTests(unittest.TestCase):
         conn.close()
         self.assertEqual(summary["completed_sessions"], 0)
 
+        dashboard = self.client.get(
+            "/api/dashboard", headers=self.auth(self.admin_token)
+        ).get_json()
+        self.assertEqual(dashboard["last_swipe_at"], entered.isoformat())
+
     def test_after_hours_roles_get_maximum_visit_length(self):
         self.create_card(
             "late-staff", "B901", "Late Staff", "late@cpp.edu", designation="Staff"
