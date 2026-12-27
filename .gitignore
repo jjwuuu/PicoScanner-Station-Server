@@ -6,3 +6,4 @@ Code/Wifi_V1/Pico/lib/wifi_info.py
 .env
 __pycache__/
 *.pyc
+Code/Pico W/secrets.py

@@ -61,6 +61,27 @@ def configured_hour(name, default, allow_24=False):
 OPENING_HOUR = configured_hour("STATION_OPENING_HOUR", 12)
 CLOSING_HOUR = configured_hour("STATION_CLOSING_HOUR", 17, allow_24=True)
 DEFAULT_OPEN_DAYS = tuple(range(7))
+
+
+def configured_minutes(name, default, minimum, maximum):
+    try:
+        value = int(os.environ.get(name, str(default)))
+    except ValueError:
+        return default
+    return value if minimum <= value <= maximum else default
+
+
+# Visits still open this long after closing are ended automatically.
+AUTO_CHECKOUT_ENABLED = os.environ.get("STATION_AUTO_CHECKOUT", "1").strip() != "0"
+AUTO_CHECKOUT_GRACE_MINUTES = configured_minutes(
+    "STATION_AUTO_CHECKOUT_GRACE_MINUTES", 30, 0, 720
+)
+# Admin, Staff, and Volunteer cards may stay after closing, so they get a
+# maximum visit length instead of a closing-time deadline.
+MAX_VISIT_MINUTES = configured_minutes("STATION_MAX_VISIT_MINUTES", 720, 60, 1440)
+AUTO_CHECKOUT_SWEEP_SECONDS = 30
+MAX_QUEUED_SWIPE_SECONDS = 7 * 24 * 60 * 60
+FORGOT_SWIPE_OUT = "forgot_swipe_out"
 WEEKDAY_LABELS = (
     "Monday",
     "Tuesday",
@@ -189,6 +210,35 @@ DUMMY_PASSWORD_HASH = generate_password_hash(secrets.token_urlsafe(32))
 
 def now_iso():
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+swipe_clock = threading.local()
+
+
+def swipe_now():
+    """When the swipe being handled happened; earlier than now if it was queued."""
+    return getattr(swipe_clock, "value", None) or datetime.now(timezone.utc).replace(
+        microsecond=0
+    )
+
+
+def swipe_now_iso():
+    return swipe_now().isoformat()
+
+
+def queued_swipe_seconds(data):
+    value = data.get("queued_seconds")
+    if value in (None, ""):
+        return 0
+    if isinstance(value, bool):
+        raise ValueError("queued_seconds must be a number")
+    try:
+        seconds = int(value)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError("queued_seconds must be a number") from None
+    if not 0 <= seconds <= MAX_QUEUED_SWIPE_SECONDS:
+        raise ValueError("queued_seconds is out of range")
+    return seconds
 
 
 def parse_iso(value):
@@ -2001,7 +2051,7 @@ def log_event(
     event_id="",
     event_time=None,
 ):
-    event_time = event_time or now_iso()
+    event_time = event_time or swipe_now_iso()
     active_users = building_active_count(conn)
 
     conn.execute(
@@ -2090,6 +2140,179 @@ def active_station_sessions_for_card(conn, card_id):
     ).fetchall()
 
 
+def visit_deadline(conn, card_id, started_at, schedule):
+    """When a visit that began at started_at counts as a forgotten swipe-out."""
+    longest_visit = started_at + timedelta(minutes=MAX_VISIT_MINUTES)
+    if after_hours_access_role(conn, card_id):
+        return longest_visit
+
+    opening = schedule_minutes(schedule["open_time"])
+    closing = schedule_minutes(schedule["close_time"])
+    if opening == closing:
+        return longest_visit
+
+    local_start = local_space_time(started_at)
+    # Start from yesterday so hours that run past midnight are handled.
+    for offset in range(-1, 8):
+        day = local_start.date() + timedelta(days=offset)
+        if day.weekday() not in schedule["open_days"]:
+            continue
+        if closing < opening:
+            day += timedelta(days=1)
+        closes_at = datetime(
+            day.year, day.month, day.day, closing // 60, closing % 60,
+            tzinfo=SPACE_TIMEZONE,
+        ).astimezone(timezone.utc)
+        if closes_at > started_at:
+            return min(
+                longest_visit,
+                closes_at + timedelta(minutes=AUTO_CHECKOUT_GRACE_MINUTES),
+            )
+    return longest_visit
+
+
+def close_forgotten_visits(conn, as_of=None):
+    """End visits and station sessions whose owner never swiped out.
+
+    No duration is stored, because the real leaving time is unknown.
+    """
+    if not AUTO_CHECKOUT_ENABLED:
+        return 0
+    as_of = as_of or datetime.now(timezone.utc).replace(microsecond=0)
+    schedule = load_space_schedule(conn)
+    closed = 0
+
+    def close_session(session, closed_at):
+        conn.execute("DELETE FROM active_sessions WHERE id = ?", (session["id"],))
+        log_event(
+            conn,
+            session["card_id"],
+            session["station_id"],
+            session["station_name"],
+            "station",
+            "station_auto_out",
+            warning=FORGOT_SWIPE_OUT,
+            details="Ended automatically; no swipe out was recorded",
+            event_time=closed_at.isoformat(),
+        )
+
+    people = conn.execute(
+        "SELECT card_id, entered_at, entry_door_id, entry_door_name FROM active_people"
+    ).fetchall()
+    for person in people:
+        try:
+            deadline = visit_deadline(
+                conn, person["card_id"], parse_iso(person["entered_at"]), schedule
+            )
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if deadline > as_of:
+            continue
+        for session in active_station_sessions_for_card(conn, person["card_id"]):
+            close_session(session, max(deadline, parse_iso(session["started_at"])))
+            closed += 1
+        conn.execute(
+            "DELETE FROM active_people WHERE card_id = ?", (person["card_id"],)
+        )
+        log_event(
+            conn,
+            person["card_id"],
+            person["entry_door_id"],
+            person["entry_door_name"],
+            "door",
+            "auto_exit",
+            warning=FORGOT_SWIPE_OUT,
+            details="Checked out automatically; no swipe out was recorded",
+            event_time=deadline.isoformat(),
+        )
+        closed += 1
+
+    # Sessions belonging to someone who is not counted inside.
+    sessions = conn.execute(
+        """
+        SELECT id, card_id, station_id, station_name, started_at
+        FROM active_sessions
+        WHERE card_id NOT IN (SELECT card_id FROM active_people)
+        """
+    ).fetchall()
+    for session in sessions:
+        try:
+            deadline = visit_deadline(
+                conn, session["card_id"], parse_iso(session["started_at"]), schedule
+            )
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if deadline <= as_of:
+            close_session(session, deadline)
+            closed += 1
+    return closed
+
+
+def sweep_forgotten_visits():
+    try:
+        with db_lock:
+            conn = db_connect()
+            try:
+                if close_forgotten_visits(conn):
+                    conn.commit()
+            finally:
+                conn.close()
+    except Exception:
+        app.logger.exception("Automatic checkout failed")
+
+
+def run_auto_checkout():
+    while True:
+        sweep_forgotten_visits()
+        time.sleep(AUTO_CHECKOUT_SWEEP_SECONDS)
+
+
+def correct_auto_close(conn, card_id, station_id, station_name, kind, event_id):
+    """Match a late-delivered swipe-out to the visit that was closed without it."""
+    if getattr(swipe_clock, "value", None) is None:
+        return None
+    swiped_at = swipe_now()
+    station_filter = "AND station_id = ?" if kind == "station" else ""
+    params = [card_id, kind, FORGOT_SWIPE_OUT, swiped_at.isoformat()]
+    if kind == "station":
+        params.append(station_id)
+    closed = conn.execute(
+        f"""
+        SELECT id
+        FROM swipe_events
+        WHERE card_id = ? AND station_kind = ? AND warning = ?
+          AND action IN ('auto_exit', 'station_auto_out')
+          AND timestamp >= ? {station_filter}
+        ORDER BY timestamp, id
+        LIMIT 1
+        """,
+        params,
+    ).fetchone()
+    if not closed:
+        return None
+    action = "exit" if kind == "door" else "station_out"
+    duration = recalculated_swipe_duration(
+        conn, closed["id"], card_id, station_id, kind, action, swiped_at.isoformat()
+    )
+    if duration is None:
+        return None
+    conn.execute("DELETE FROM swipe_events WHERE id = ?", (closed["id"],))
+    conn.execute(
+        "DELETE FROM warning_dismissals WHERE swipe_event_id = ?", (closed["id"],)
+    )
+    return log_event(
+        conn,
+        card_id,
+        station_id,
+        station_name,
+        kind,
+        action,
+        duration_seconds=duration,
+        details="Swipe delivered late by the reader",
+        event_id=event_id,
+    )
+
+
 def handle_door_swipe(conn, card_id, door_id, door_name, event_id=""):
     card = card_row(conn, card_id)
     active_person = conn.execute(
@@ -2102,6 +2325,12 @@ def handle_door_swipe(conn, card_id, door_id, door_name, event_id=""):
     ).fetchone()
 
     if not active_person:
+        late_exit = correct_auto_close(
+            conn, card_id, door_id, door_name, "door", event_id
+        )
+        if late_exit:
+            return late_exit
+
         if not card:
             return log_event(
                 conn,
@@ -2130,7 +2359,7 @@ def handle_door_swipe(conn, card_id, door_id, door_name, event_id=""):
                 event_id=event_id,
             )
 
-        if not space_is_open(conn=conn) and not after_hours_access_role(conn, card_id):
+        if not space_is_open(swipe_now(), conn) and not after_hours_access_role(conn, card_id):
             return log_event(
                 conn,
                 card_id,
@@ -2154,7 +2383,7 @@ def handle_door_swipe(conn, card_id, door_id, door_name, event_id=""):
             )
             VALUES (?, ?, ?, ?)
             """,
-            (card_id, now_iso(), door_id, door_name),
+            (card_id, swipe_now_iso(), door_id, door_name),
         )
         return log_event(
             conn,
@@ -2166,7 +2395,7 @@ def handle_door_swipe(conn, card_id, door_id, door_name, event_id=""):
             event_id=event_id,
         )
 
-    exited_at = datetime.now(timezone.utc).replace(microsecond=0)
+    exited_at = swipe_now()
     entered_at = active_person["entered_at"]
     duration_seconds = elapsed_seconds(entered_at, exited_at)
     open_sessions = active_station_sessions_for_card(conn, card_id)
@@ -2387,7 +2616,7 @@ def handle_station_swipe(conn, card_id, station_id, station, event_id=""):
         mode = None
 
     if active_session:
-        ended_at = datetime.now(timezone.utc).replace(microsecond=0)
+        ended_at = swipe_now()
         started_at = active_session["started_at"]
         duration_seconds = elapsed_seconds(started_at, ended_at)
 
@@ -2405,6 +2634,12 @@ def handle_station_swipe(conn, card_id, station_id, station, event_id=""):
             details=details,
             event_id=event_id,
         )
+
+    late_out = correct_auto_close(
+        conn, card_id, station_id, station_name, "station", event_id
+    )
+    if late_out:
+        return late_out
 
     if requires_certification:
         mode = active_cert_mode(station_id)
@@ -2509,7 +2744,7 @@ def handle_station_swipe(conn, card_id, station_id, station, event_id=""):
 
     moved_from = active_station_sessions_for_card(conn, card_id)
     if moved_from:
-        ended_at = datetime.now(timezone.utc).replace(microsecond=0)
+        ended_at = swipe_now()
         for session in moved_from:
             started_at = session["started_at"]
             station_duration = elapsed_seconds(started_at, ended_at)
@@ -2549,7 +2784,7 @@ def handle_station_swipe(conn, card_id, station_id, station, event_id=""):
         )
         VALUES (?, ?, ?, ?)
         """,
-        (card_id, station_id, station_name, now_iso()),
+        (card_id, station_id, station_name, swipe_now_iso()),
     )
 
     result = log_event(
@@ -2616,7 +2851,7 @@ def recalculated_swipe_duration(conn, swipe_event_id, card_id, station_id, stati
             """,
             (swipe_event_id, card_id, station_id, timestamp),
         ).fetchone()
-    elif action in ("exit", "manual_exit"):
+    elif action in ("exit", "manual_exit", "auto_exit"):
         row = conn.execute(
             """
             SELECT timestamp
@@ -2748,7 +2983,7 @@ def handle_kit_swipe(conn, card_id, reader, event_id=""):
         "role": card["designation"],
     }
     if current_checkout:
-        returned_at = now_iso()
+        returned_at = swipe_now_iso()
         conn.execute(
             """
             UPDATE kit_checkouts
@@ -2776,7 +3011,7 @@ def handle_kit_swipe(conn, card_id, reader, event_id=""):
             event_id=event_id,
         )
 
-    checked_out_at = now_iso()
+    checked_out_at = swipe_now_iso()
     conn.execute(
         """
         INSERT INTO kit_checkouts (kit_id, kit_name, card_id, checked_out_at)
@@ -2837,6 +3072,11 @@ def swipe():
     except ValueError as error:
         return jsonify({"ok": False, "error": str(error)}), 400
 
+    try:
+        queued_seconds = queued_swipe_seconds(data)
+    except ValueError as error:
+        return jsonify({"ok": False, "error": str(error)}), 400
+
     station_kind = str(data.get("station_kind", data.get("kind", ""))).strip()
 
     with db_lock:
@@ -2870,31 +3110,41 @@ def swipe():
                         **logged_event_response(existing),
                     }
                 )
-        station = get_station_info(
-            conn,
-            station_id,
-            station_name,
-            station_kind,
+        swipe_clock.value = (
+            datetime.now(timezone.utc).replace(microsecond=0)
+            - timedelta(seconds=queued_seconds)
+            if queued_seconds
+            else None
         )
+        try:
+            close_forgotten_visits(conn, swipe_now())
+            station = get_station_info(
+                conn,
+                station_id,
+                station_name,
+                station_kind,
+            )
 
-        if station["station_kind"] == "door":
-            result = handle_door_swipe(
-                conn,
-                card_id,
-                station_id,
-                station["station_name"],
-                event_id,
-            )
-        elif station["station_kind"] == "kit":
-            result = handle_kit_swipe(conn, card_id, station, event_id)
-        else:
-            result = handle_station_swipe(
-                conn,
-                card_id,
-                station_id,
-                station,
-                event_id,
-            )
+            if station["station_kind"] == "door":
+                result = handle_door_swipe(
+                    conn,
+                    card_id,
+                    station_id,
+                    station["station_name"],
+                    event_id,
+                )
+            elif station["station_kind"] == "kit":
+                result = handle_kit_swipe(conn, card_id, station, event_id)
+            else:
+                result = handle_station_swipe(
+                    conn,
+                    card_id,
+                    station_id,
+                    station,
+                    event_id,
+                )
+        finally:
+            swipe_clock.value = None
 
         conn.commit()
         conn.close()
@@ -3026,7 +3276,16 @@ def dashboard_data():
             if can_view_full_dashboard
             else []
         )
-        latest_swipes = recent_swipe_rows(conn, 1)
+        # Automatic and manual closures are records, not card swipes.
+        latest_swipe = conn.execute(
+            """
+            SELECT MAX(timestamp) AS timestamp
+            FROM swipe_events
+            WHERE action NOT IN (
+                'auto_exit', 'manual_exit', 'station_auto_out', 'station_manual_out'
+            )
+            """
+        ).fetchone()
         warnings = warning_rows(conn, 10) if can_view_full_dashboard else []
         conn.close()
 
@@ -3043,9 +3302,7 @@ def dashboard_data():
                 ]
             ),
             "last_swipe_at": (
-                latest_swipes[0]["timestamp"]
-                if latest_swipes
-                else ""
+                latest_swipe["timestamp"] or ""
             ),
             "stations": stations,
             "active_people": active_people,
@@ -5733,7 +5990,7 @@ def recent_swipe_rows(conn, limit, query="", station_id="", warning_only=False):
         FROM swipe_events
         LEFT JOIN cards ON cards.card_id = swipe_events.card_id
         {where}
-        ORDER BY id DESC
+        ORDER BY swipe_events.timestamp DESC, swipe_events.id DESC
         LIMIT ?
         """,
         (*params, limit),
@@ -5773,7 +6030,7 @@ def warning_rows(conn, limit):
         WHERE warning != ''
           AND swipe_events.action != 'station_auto_out'
           AND warning_dismissals.swipe_event_id IS NULL
-        ORDER BY id DESC
+        ORDER BY swipe_events.timestamp DESC, swipe_events.id DESC
         LIMIT ?
         """,
         (limit,),
@@ -5817,6 +6074,7 @@ def analytics_snapshot(conn, days=30, current_time=None):
         WHERE station_kind = 'station'
           AND allowed = 1
           AND action IN ('station_out', 'station_auto_out')
+          AND warning != 'forgot_swipe_out'
     """
     event_params = []
     if cutoff_iso:
@@ -6148,7 +6406,7 @@ def workbook_term_summaries(swipe_rows, certification_rows):
             "station_out",
             "station_auto_out",
             "station_manual_out",
-        ):
+        ) and row.get("warning") != FORGOT_SWIPE_OUT:
             summary["station_sessions"] += 1
             summary["station_hours"] += int(row.get("duration_seconds") or 0)
             if row.get("card_id"):
@@ -6896,6 +7154,10 @@ init_db()
 seed_stations()
 seed_kits()
 bootstrap_admin()
+if AUTO_CHECKOUT_ENABLED:
+    threading.Thread(
+        target=run_auto_checkout, name="auto-checkout", daemon=True
+    ).start()
 
 
 if __name__ == "__main__":

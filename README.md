@@ -18,6 +18,7 @@ PicoScanner is an RFID check-in system for makerspaces and similar shared spaces
 ```text
 Code/
   Pi 3/       Flask server, dashboard, configuration, and test-data sender
+              (keep static/ beside app.py; it holds the dashboard fonts)
   Pico W/     MicroPython reader firmware and RFID helpers
 ```
 
@@ -59,28 +60,35 @@ The default station configuration is in [`Code/Pi 3/config.json`](Code/Pi%203/co
 
 Use the reader firmware in `Code/Pico W` as a starting point:
 
-- `door_pico.py` is for entry/exit readers.
-- `soldering_station_pico.py` is an equipment-station example.
+- `front_door_pico.py` and `back_door_pico.py` are entry/exit readers.
+- The `*_station_pico.py` files are equipment stations.
+- `kit_checkout_pico.py` is the kit checkout reader.
 
-Update these values in each firmware file before copying it to a Pico W:
+Copy `secrets_example.py` to `secrets.py`, then fill in the Wi-Fi name, Wi-Fi password, server address, and station API key. Git ignores `secrets.py`.
 
-```python
-SERVER_URL = "http://<pi-address>:5000/swipe"
-STATION_API_KEY = "replace-with-one-shared-reader-key"
-STATION_ID = "soldering"
-STATION_NAME = "Soldering Station"
-STATION_KIND = "station"  # use "door" for doors
-```
+Copy these files to each Pico W: the reader file (saved as `main.py`), `secrets.py`, `mfrc522.py`, and `offline_queue.py`. A reader will not start without `secrets.py`.
+
+If the server is unreachable, a reader stores swipes and sends them later with how long they waited, so the server can record the real swipe time. If the Pico restarts while swipes are waiting, that wait is unknown and the delivery time is used instead.
 
 Every reader must use the same `STATION_API_KEY` configured on the server. Each station ID must match an entry in `config.json`.
 
 ## Opening hours
 
-Regular User cards can enter from 12:00 PM up to 5:00 PM. Admin, Staff, and Volunteer accounts can enter outside that window. Exits are always allowed. Change the hours with `STATION_OPENING_HOUR` and `STATION_CLOSING_HOUR`; both use 24-hour whole-hour values.
+Regular User cards can enter from 12:00 PM up to 5:00 PM. Admin, Staff, and Volunteer accounts can enter outside that window. Exits are always allowed. Change the hours with `STATION_OPENING_HOUR` and `STATION_CLOSING_HOUR`; both use 24-hour whole-hour values. These set the defaults; hours saved in the Settings tab take priority.
+
+## Automatic checkout
+
+People who forget to swipe out are checked out automatically and flagged "Forgot to swipe out". Their open station sessions end too. These visits have no recorded duration and are left out of usage totals, because the real leaving time is unknown.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `STATION_AUTO_CHECKOUT` | `1` | Set to `0` to turn automatic checkout off. |
+| `STATION_AUTO_CHECKOUT_GRACE_MINUTES` | `30` | Minutes after closing before regular Users are checked out. |
+| `STATION_MAX_VISIT_MINUTES` | `720` | Longest visit for anyone. Admin, Staff, and Volunteer cards use only this limit, since they may stay after closing. |
 
 ## Analytics and exports
 
-The Admin tab shows live station rankings, total usage time, completed sessions, unique station users, busiest times, and authorized after-hours activity. Choose a 7, 30, or 90-day range, or all time. The view refreshes automatically while open.
+The Reports tab shows live station rankings, total usage time, completed sessions, unique station users, busiest times, and authorized after-hours activity. Choose a 7, 30, or 90-day range, or all time. The view refreshes automatically while open.
 
 The server stores its SQLite database beside `app.py`. Admins can download a master Excel workbook with separate People, Certifications, Cards, Pending Canvas, Swipe Log, Audit Log, Station Analytics, and After Hours sheets. Individual CSV exports remain available for focused reporting:
 
