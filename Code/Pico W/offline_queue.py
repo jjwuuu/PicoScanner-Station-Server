@@ -1,6 +1,11 @@
 """Small durable FIFO queue for MicroPython RFID readers."""
 import os
+import time
 import ujson
+from ubinascii import hexlify
+
+# The clock restarts with the Pico, so waits are only measured within one boot.
+BOOT_ID = hexlify(os.urandom(4)).decode()
 
 
 class OfflineQueue:
@@ -27,14 +32,25 @@ class OfflineQueue:
 
     def add(self, event):
         items = self._load()
-        items.append(event)
+        item = dict(event)
+        item["_queued_at"] = time.time()
+        item["_boot"] = BOOT_ID
+        items.append(item)
         # Keep newest events if flash storage is exhausted.
         self._save(items[-self.max_items:])
         return len(items[-self.max_items:])
 
     def peek(self):
+        """Return the oldest event, with how long it has waited if known."""
         items = self._load()
-        return items[0] if items else None
+        if not items:
+            return None
+        event = dict(items[0])
+        queued_at = event.pop("_queued_at", None)
+        boot = event.pop("_boot", None)
+        if queued_at is not None and boot == BOOT_ID:
+            event["queued_seconds"] = max(0, int(time.time() - queued_at))
+        return event
 
     def remove_first(self):
         items = self._load()

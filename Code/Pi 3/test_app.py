@@ -1535,6 +1535,135 @@ class StationServerTests(unittest.TestCase):
         ).get_json()
         self.assertEqual(after_new_swipe["pending_count"], 1)
 
+    def daytime_schedule(self):
+        """Open 10 AM-3 PM every day, in the server's (UTC) time zone."""
+        return patch.object(
+            self.server,
+            "load_space_schedule",
+            return_value={
+                "open_time": "10:00",
+                "close_time": "15:00",
+                "open_days": list(range(7)),
+            },
+        )
+
+    def put_inside(self, card_id, entered_at, station_id=""):
+        with self.server.db_lock:
+            conn = self.server.db_connect()
+            conn.execute(
+                "INSERT INTO active_people VALUES (?, ?, 'front-door', 'Front Door')",
+                (card_id, entered_at.isoformat()),
+            )
+            self.server.log_event(
+                conn, card_id, "front-door", "Front Door", "door", "enter",
+                event_time=entered_at.isoformat(),
+            )
+            if station_id:
+                conn.execute(
+                    """
+                    INSERT INTO active_sessions
+                        (card_id, station_id, station_name, started_at)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (card_id, station_id, station_id, entered_at.isoformat()),
+                )
+            conn.commit()
+            conn.close()
+
+    def sweep(self, as_of):
+        with self.server.db_lock:
+            conn = self.server.db_connect()
+            closed = self.server.close_forgotten_visits(conn, as_of)
+            conn.commit()
+            conn.close()
+        return closed
+
+    def events(self, card_id):
+        conn = self.server.db_connect()
+        rows = conn.execute(
+            "SELECT * FROM swipe_events WHERE card_id = ? ORDER BY timestamp, id",
+            (card_id,),
+        ).fetchall()
+        conn.close()
+        return [dict(row) for row in rows]
+
+    def test_forgotten_visits_close_after_grace_and_skip_usage_totals(self):
+        self.create_card("forgot", "B900", "Forgot User", "forgot@cpp.edu")
+        entered = datetime(2026, 11, 2, 11, 0, tzinfo=timezone.utc)
+        with self.daytime_schedule():
+            self.put_inside("forgot", entered, "soldering")
+            self.assertEqual(self.sweep(entered.replace(hour=15, minute=29)), 0)
+            self.assertEqual(self.sweep(entered.replace(hour=15, minute=30)), 2)
+            self.assertEqual(self.sweep(entered.replace(hour=16)), 0)
+
+        closed = [row for row in self.events("forgot") if row["action"] != "enter"]
+        self.assertEqual(
+            {row["action"] for row in closed}, {"auto_exit", "station_auto_out"}
+        )
+        for row in closed:
+            self.assertEqual(row["warning"], "forgot_swipe_out")
+            self.assertIsNone(row["duration_seconds"])
+            self.assertEqual(row["timestamp"], "2026-11-02T15:30:00+00:00")
+
+        conn = self.server.db_connect()
+        summary = self.server.analytics_snapshot(conn, days=0)["summary"]
+        conn.close()
+        self.assertEqual(summary["completed_sessions"], 0)
+
+    def test_after_hours_roles_get_maximum_visit_length(self):
+        self.create_card(
+            "late-staff", "B901", "Late Staff", "late@cpp.edu", designation="Staff"
+        )
+        entered = datetime(2026, 11, 2, 11, 0, tzinfo=timezone.utc)
+        with self.daytime_schedule():
+            self.put_inside("late-staff", entered)
+            self.assertEqual(self.sweep(entered.replace(hour=22)), 0)
+            self.assertEqual(self.sweep(entered.replace(hour=23)), 1)
+
+    def test_swipe_after_forgotten_visit_counts_as_new_entry(self):
+        self.create_card("returning", "B902", "Returning User", "returning@cpp.edu")
+        self.put_inside(
+            "returning", datetime.now(timezone.utc) - timedelta(days=3)
+        )
+        result = self.swipe("returning", "front-door", "return-visit").get_json()
+        self.assertEqual(result["action"], "enter")
+        self.assertEqual(result["active_users"], 1)
+
+    def test_queued_swipe_keeps_its_original_time(self):
+        self.create_card("queued", "B903", "Queued User", "queued@cpp.edu")
+        entered = self.swipe(
+            "queued", "front-door", "queued-in", queued_seconds=3600
+        ).get_json()
+        age = datetime.now(timezone.utc) - datetime.fromisoformat(entered["timestamp"])
+        self.assertAlmostEqual(age.total_seconds(), 3600, delta=10)
+        left = self.swipe("queued", "front-door", "queued-out").get_json()
+        self.assertEqual(left["action"], "exit")
+        self.assertAlmostEqual(left["duration_seconds"], 3600, delta=10)
+        for bad in (-1, "soon", True, 10**9):
+            self.assertEqual(
+                self.swipe(
+                    "queued", "front-door", "bad", queued_seconds=bad
+                ).status_code,
+                400,
+            )
+
+    def test_late_swipe_out_replaces_automatic_checkout(self):
+        self.create_card("late-exit", "B904", "Late Exit", "late-exit@cpp.edu")
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        self.put_inside("late-exit", now - timedelta(hours=14))
+        self.assertEqual(self.sweep(now), 1)
+        result = self.swipe(
+            "late-exit", "front-door", "late-out", queued_seconds=13 * 3600
+        ).get_json()
+        self.assertEqual(result["action"], "exit")
+        self.assertAlmostEqual(result["duration_seconds"], 3600, delta=10)
+        self.assertEqual(
+            [row["action"] for row in self.events("late-exit")], ["enter", "exit"]
+        )
+        conn = self.server.db_connect()
+        self.assertEqual(self.server.building_active_count(conn), 0)
+        conn.close()
+
 
 if __name__ == "__main__":
     unittest.main()

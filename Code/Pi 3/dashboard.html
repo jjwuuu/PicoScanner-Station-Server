@@ -263,12 +263,24 @@
     }
 
 
-    .masked-password {
-      -webkit-text-security: disc;
+    .access-panel.signed-in .access-field {
+      display: none;
     }
 
-    .masked-password::placeholder {
-      -webkit-text-security: none;
+    .access-panel.signed-in {
+      align-items: center;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    .access-panel.signed-in .access-status {
+      order: -1;
+    }
+
+    .metric strong.metric-when {
+      font-size: 26px;
+      line-height: 1.2;
     }
 
     .private-id-entry {
@@ -1041,12 +1053,6 @@
       cursor: not-allowed;
     }
 
-    #access-login-id[readonly],
-    #access-password[readonly],
-    #login-password[readonly] {
-      cursor: text;
-    }
-
     .table-scroll {
       width: 100%;
       overflow: auto;
@@ -1366,6 +1372,10 @@
       white-space: nowrap;
     }
 
+    #swipes-body .badge {
+      white-space: normal;
+    }
+
     .badge.in {
       color: var(--blue);
       background: var(--soft-blue);
@@ -1636,6 +1646,22 @@
         width: 100%;
       }
 
+      .access-panel.signed-in {
+        grid-template-columns: 1fr auto;
+      }
+
+      .access-panel.signed-in .access-status {
+        grid-column: auto;
+      }
+
+      .access-panel.signed-in button {
+        width: auto;
+      }
+
+      .metric strong.metric-when {
+        font-size: 20px;
+      }
+
       #connection {
         padding-left: 2px;
       }
@@ -1798,19 +1824,19 @@
         <h1>Makerspace Operations</h1>
       </div>
       <div class="header-tools">
-        <div class="access-panel" aria-label="Access controls">
-          <div>
+        <form id="access-form" class="access-panel" aria-label="Sign in">
+          <div class="access-field">
             <label for="access-login-id">BroncoName</label>
-            <input id="access-login-id" maxlength="254" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="BroncoName">
+            <input id="access-login-id" name="username" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="BroncoName">
           </div>
-          <div>
+          <div class="access-field">
             <label for="access-password">Password</label>
-            <input id="access-password" class="masked-password" type="text" maxlength="1024" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="Password">
+            <input id="access-password" name="password" type="password" maxlength="1024" autocomplete="current-password" placeholder="Password">
           </div>
-          <button id="access-login" class="primary" type="button">Sign in</button>
+          <button id="access-login" class="primary" type="submit">Sign in</button>
           <button id="access-logout" class="hidden" type="button">Sign out</button>
           <div id="access-status" class="subtle access-status" aria-live="polite" aria-atomic="true">View only</div>
-        </div>
+        </form>
         <div id="connection" class="subtle" aria-live="polite" aria-atomic="true">Connecting...</div>
       </div>
     </header>
@@ -1848,7 +1874,7 @@
         </div>
         <div id="last-swipe-metric" class="metric">
           <span>Last Swipe</span>
-          <strong id="last-swipe">--</strong>
+          <strong id="last-swipe" class="metric-when">--</strong>
         </div>
       </section>
 
@@ -1962,7 +1988,7 @@
     <section id="tab-certifications" class="tab-panel" role="tabpanel">
       <div id="cert-lock" class="panel locked">
         <strong>Login required</strong>
-        <span class="subtle">Certifications are visible after Admin, Staff, or Volunteer access is unlocked.</span>
+        <span class="subtle">Certifications are visible after you sign in as Admin, Staff, or Volunteer.</span>
       </div>
 
       <section id="cert-content" class="grid hidden">
@@ -2284,7 +2310,7 @@
                   </div>
                   <div>
                     <label for="login-password">Password</label>
-                    <input id="login-password" class="masked-password" type="text" minlength="8" maxlength="1024" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="Required for new login; blank keeps current">
+                    <input id="login-password" type="password" minlength="8" maxlength="1024" autocomplete="new-password" placeholder="Required for new login; blank keeps current">
                   </div>
                   <div class="toggle-row">
                     <div class="toggle-copy">
@@ -2648,6 +2674,7 @@
     const certStationFilterResults = document.getElementById("cert-station-filter-results");
     const certPersonFilterWrap = document.getElementById("cert-person-filter-wrap");
     const certStationFilterWrap = document.getElementById("cert-station-filter-wrap");
+    const accessForm = document.getElementById("access-form");
     const accessLoginId = document.getElementById("access-login-id");
     const accessPassword = document.getElementById("access-password");
     const accessLogin = document.getElementById("access-login");
@@ -2762,6 +2789,23 @@
       });
     }
 
+    function formatWhen(value) {
+      if (!value) return "--";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "--";
+      const now = new Date();
+      const time = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      if (date.toDateString() === now.toDateString()) return `Today, ${time}`;
+      const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      if (date.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
+      const day = date.toLocaleDateString([], {
+        month: "short",
+        day: "numeric",
+        ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" })
+      });
+      return `${day}, ${time}`;
+    }
+
     function formatDateTime(value) {
       if (!value) return "--";
       const date = new Date(value);
@@ -2791,6 +2835,7 @@
       const minutes = Math.floor((seconds % 3600) / 60);
       const secs = seconds % 60;
 
+      if (hours >= 48) return `${Math.floor(hours / 24)}d ${hours % 24}h`;
       if (hours > 0) return `${hours}h ${minutes}m`;
       if (minutes > 0) return `${minutes}m ${secs}s`;
       return `${secs}s`;
@@ -2967,23 +3012,39 @@
     function actionClass(action, allowed) {
       if (!allowed) return "warn";
       if (action === "certification_granted") return "in";
-      if (action === "exit" || action === "manual_exit" || action === "station_out" || action === "station_auto_out") return "out";
+      if (action === "exit" || action === "manual_exit" || action === "auto_exit" || action === "station_manual_out" || action === "station_out" || action === "station_auto_out") return "out";
       if (action === "enter" || action === "station_in") return "in";
       return "empty";
     }
 
     function actionLabel(action) {
-      if (action === "certification_granted") return "certified";
-      if (action === "manual_exit") return "manual checkout";
-      return action;
+      const labels = {
+        enter: "Entered",
+        exit: "Left",
+        manual_exit: "Checked out by staff",
+        auto_exit: "Checked out automatically",
+        station_in: "Started",
+        station_out: "Finished",
+        station_auto_out: "Ended automatically",
+        station_manual_out: "Ended by staff",
+        denied: "Denied",
+        certification_granted: "Certified",
+        cert_mode_pending: "Certifying: swipe again",
+        cert_mode_armed: "Certifying: ready",
+        kit_pending_user: "Kit selected",
+        kit_checkout: "Kit checked out",
+        kit_return: "Kit returned",
+        kit_denied: "Kit denied"
+      };
+      return labels[action] || String(action || "").replaceAll("_", " ");
     }
 
     function canRecalculateSwipeDuration(action) {
-      return ["exit", "manual_exit", "station_out", "station_auto_out"].includes(action);
+      return ["exit", "manual_exit", "auto_exit", "station_out", "station_auto_out"].includes(action);
     }
 
     function warningLabel(warning) {
-      const labels = { left_with_station_active: "Left while checked into a station", unknown_card: "Unknown card", inactive_card: "Inactive card", moved_station_without_swipe_out: "Moved stations without signing out", station_swipe_without_door_entry: "Station swipe without a door entry", cert_granted_via_swipe: "Certification granted by reader", certification_required: "Certification required", not_certified: "Certification required", cert_override_active: "Temporary certification override active" };
+      const labels = { forgot_swipe_out: "Forgot to swipe out", outside_open_hours: "Outside open hours", inactive_kit: "Kit is disabled", kit_card_required: "Swipe the kit card first", kit_checked_out: "Kit already checked out", left_with_station_active: "Left while checked into a station", unknown_card: "Unknown card", inactive_card: "Inactive card", moved_station_without_swipe_out: "Moved stations without signing out", station_swipe_without_door_entry: "Station swipe without a door entry", cert_granted_via_swipe: "Certification granted by reader", certification_required: "Certification required", not_certified: "Certification required", cert_override_active: "Temporary certification override active" };
       return labels[warning] || String(warning || "").replaceAll("_", " ");
     }
 
@@ -3152,13 +3213,11 @@
       const showBroncoId = canManageAccounts();
       const elevated = ["admin", "staff"].includes(state.role);
 
-      accessStatus.textContent = state.role === "admin"
-        ? `Admin unlocked${state.userName ? ": " + state.userName : ""}`
-        : state.role === "staff"
-          ? `Staff unlocked${state.userName ? ": " + state.userName : ""}`
-          : state.role === "volunteer"
-            ? `Volunteer unlocked${state.userName ? ": " + state.userName : ""}`
-            : "View only";
+      const roleName = { admin: "Admin", staff: "Staff", volunteer: "Volunteer" }[state.role];
+      accessStatus.textContent = roleName
+        ? `Signed in as ${state.userName ? `${state.userName} (${roleName})` : roleName}`
+        : "View only";
+      accessForm.classList.toggle("signed-in", Boolean(state.role));
 
       accessLoginId.disabled = Boolean(state.role);
       accessPassword.disabled = Boolean(state.role);
@@ -4090,7 +4149,7 @@
       activeStations.textContent = activeStationCount;
       warningCount.textContent = warningTotal;
       lastSwipe.textContent = lastSwipeAt
-        ? formatTime(lastSwipeAt)
+        ? formatWhen(lastSwipeAt)
         : "--";
       setConnectionStatus("Live", "ok", false, formatTime(data.server_time));
       warningsMetric.classList.toggle("metric-alert", warningTotal > 0);
@@ -4173,7 +4232,7 @@
       warningsBody.innerHTML = warnings.length
         ? warnings.map(warning => `
           <tr class="${issueRowClass(warning)}">
-            <td data-label="Time">${formatTime(warning.timestamp)}</td>
+            <td data-label="Time">${formatWhen(warning.timestamp)}</td>
             <td data-label="Person">${personCell(warning)}</td>
             <td data-label="Incident"><div class="incident-copy"><strong>${escapeHtml(warningLabel(warning.warning))}</strong><span>${escapeHtml(warning.details || warning.station_name || "Review this event")}</span></div></td>
           </tr>
@@ -4183,7 +4242,7 @@
       swipesBody.innerHTML = recentSwipes.length
         ? recentSwipes.map(swipe => `
           <tr class="${issueRowClass(swipe)}">
-            <td data-label="Time">${formatTime(swipe.timestamp)}</td><td data-label="Person">${personCell(swipe)}</td><td data-label="Place">${escapeHtml(swipe.station_name)}</td><td data-label="Action"><span class="badge ${actionClass(swipe.action, swipe.allowed)}">${escapeHtml(actionLabel(swipe.action))}</span></td><td data-label="Duration">${formatDuration(swipe.duration_seconds)}</td><td data-label="Inside">${escapeHtml(swipe.active_users)}</td><td data-label="Warning">${swipe.warning ? `<span class="badge ${swipe.warning === "cert_granted_via_swipe" ? "in" : "warn"}">${escapeHtml(warningLabel(swipe.warning))}</span>` : "--"}</td>${canEditSwipes ? `<td data-label="Actions"><button type="button" data-edit-swipe="${escapeHtml(swipe.id)}">Edit</button> <button class="danger" type="button" data-delete-swipe="${escapeHtml(swipe.id)}">Delete</button></td>` : ""}
+            <td data-label="Time">${formatWhen(swipe.timestamp)}</td><td data-label="Person">${personCell(swipe)}</td><td data-label="Place">${escapeHtml(swipe.station_name)}</td><td data-label="Action"><span class="badge ${actionClass(swipe.action, swipe.allowed)}">${escapeHtml(actionLabel(swipe.action))}</span></td><td data-label="Duration">${formatDuration(swipe.duration_seconds)}</td><td data-label="Inside">${escapeHtml(swipe.active_users)}</td><td data-label="Warning">${swipe.warning ? `<span class="badge ${swipe.warning === "cert_granted_via_swipe" ? "in" : "warn"}">${escapeHtml(warningLabel(swipe.warning))}</span>` : "--"}</td>${canEditSwipes ? `<td data-label="Actions"><button type="button" data-edit-swipe="${escapeHtml(swipe.id)}">Edit</button> <button class="danger" type="button" data-delete-swipe="${escapeHtml(swipe.id)}">Delete</button></td>` : ""}
           </tr>
         `).join("")
         : emptyRow(canEditSwipes ? 8 : 7, "No swipes yet");
@@ -5375,22 +5434,10 @@
     document.getElementById("swipe-refresh").addEventListener("click", refreshDashboard);
     [swipeQuery, swipeStation, swipeWarningOnly].forEach(input => input.addEventListener("change", () => refreshDashboard()));
 
-    accessLogin.addEventListener("click", () => {
+    accessForm.addEventListener("submit", event => {
+      event.preventDefault();
+      if (state.role || accessLogin.disabled) return;
       checkAccess(accessLoginId.value, accessPassword.value);
-    });
-
-    accessLoginId.addEventListener("keydown", event => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        checkAccess(accessLoginId.value, accessPassword.value);
-      }
-    });
-
-    accessPassword.addEventListener("keydown", event => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        checkAccess(accessLoginId.value, accessPassword.value);
-      }
     });
 
     accessLogout.addEventListener("click", () => {
